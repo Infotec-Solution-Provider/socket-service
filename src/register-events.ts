@@ -21,6 +21,7 @@ import InternalChatStartedEvent from "./events/internal-chat-started.event";
 import InternalMessageEvent from "./events/internal-message.event";
 import InternalMessageStatusEvent from "./events/internal-message-status.event";
 import WppMessageEditEvent from "./events/wpp-message-edit.event";
+import WppMessageReactionEvent from "./events/wpp-message-reaction.event";
 import WppMessageDeleteEvent from "./events/wpp-message-delete.event";
 import InternalMessageEditEvent from "./events/internal-message-edit.event";
 import InternalMessageDeleteEvent from "./events/internal-message-delete.event";
@@ -39,6 +40,7 @@ EventFactory.register(SocketEventType.WppMessage, WppMessageEvent);
 
 // Evento de edição de mensagem do whatsapp
 EventFactory.register(SocketEventType.WppMessageEdit, WppMessageEditEvent);
+EventFactory.register("wpp_message_reaction" as SocketEventType, WppMessageReactionEvent);
 
 // Evento de mensagem apagada do whatsapp
 EventFactory.register(SocketEventType.WppMessageDelete, WppMessageDeleteEvent);
