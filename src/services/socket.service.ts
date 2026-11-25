@@ -2,7 +2,7 @@ import Event from "../events/event";
 import { Server, Socket } from "socket.io";
 import authService from "./auth.service";
 import { Logger, sanitizeErrorMessage } from "@in.pulse-crm/utils";
-import { SocketClientRoom, SocketServerRoom, SessionData, SocketServerWalletRoom } from "@in.pulse-crm/sdk";
+import type { DataResponse, SessionData, SocketClientRoom, SocketServerRoom, SocketServerWalletRoom, WppWallet } from "@in.pulse-crm/sdk";
 import whatsappService from "./whatsapp.service";
 import internalService from "./internal.service";
 
@@ -71,16 +71,21 @@ class SocketService {
 		}
 	}
 
-	private async joinAllUserWalletRooms(socket: Socket, instance: string, userId: number) {
+	private async joinAllUserWalletRooms(socket: Socket, session: SessionData, token: string) {
+		const { instance, userId } = session;
 		try {
-			const wallets = await whatsappService.getUserWallets(instance, userId);
+			const { data: response } = await whatsappService.ax.get<DataResponse<WppWallet[]>>("/api/wallets", {
+				params: { instance, userId },
+				headers: { Authorization: token },
+			});
 
-			for (const wallet of wallets) {
+			for (const wallet of response.data) {
 				const walletRoom: SocketServerWalletRoom = `${instance}:wallet:${wallet.id}`;
 				socket.join(walletRoom);
 			}
 		} catch (err) {
-			Logger.error(`Falha ao buscar carteiras do usuário ${userId} na instância ${instance}`, err as Error);
+			const message = sanitizeErrorMessage(err) ?? "erro desconhecido";
+			Logger.error(`Falha ao buscar carteiras do usuário ${userId} na instância ${instance}: ${message}`);
 		}
 	}
 
@@ -105,7 +110,7 @@ class SocketService {
 				await authService.initOnlineSession(token);
 				this.joinAllUserChatRooms(socket, token);
 				this.joinAllUserInternalChatRooms(socket, token);
-				this.joinAllUserWalletRooms(socket, session.instance, session.userId);
+				void this.joinAllUserWalletRooms(socket, session, token);
 
 				socket.on("disconnect", async () => {
 					try {
