@@ -9,16 +9,34 @@ import internalService from "./internal.service";
 class SocketService {
 	private server: Server | null = null;
 
-	public emit(event: Event) {
+	public async emit(event: Event) {
 		Logger.info(`(event) {${event.type}} room /${event.room}/`);
 		const room = `${event.room}`;
 
-		return this.server?.to(room).emit(event.type, event.data);
+		if (!this.server) return;
+		const target = /^([^:]+):(chat|wallet):([1-9]\d*)$/.exec(room);
+		if (target) {
+			const [, instance, kind, id] = target;
+			const token = process.env["INTERNAL_SERVICE_TOKEN"];
+			const { data } = await whatsappService.ax.get<{ data: number[] | null }>(
+				`/api/internal/whatsapp/event-recipients/${encodeURIComponent(instance!)}/${kind}/${id}`,
+				{ headers: token ? { "X-Internal-Service-Token": token } : {} }
+			);
+			// A wallet's audience can change while its sockets are connected.
+			if (Array.isArray(data.data)) {
+				if (kind === "chat") this.server.in(room).socketsLeave(room);
+				if (data.data.length) this.server.to(data.data.map(userId => `${instance}:user:${userId}`)).emit(event.type, event.data);
+				return;
+			}
+			if (kind === "wallet" || data.data !== null) throw new Error("Resposta inválida ao consultar a carteira.");
+		}
+		this.server.to(room).emit(event.type, event.data);
+		if (event.type === "wpp_chat_transfer" && target?.[2] === "chat") this.server.in(room).socketsLeave(room);
 	}
 
 	public joinRoom(session: SessionData, room: SocketClientRoom, socket: Socket) {
 		let serverRoom: SocketServerRoom;
-		console.log(session, room);
+		if (typeof room !== "string" || (room.startsWith("user:") && room !== `user:${session.userId}`)) return;
 
 		if (["user:", "chat:", "internal-chat:"].some((prefix) => room.startsWith(prefix))) {
 			serverRoom = `${session.instance}:${room}` as SocketServerRoom;
@@ -53,7 +71,7 @@ class SocketService {
 			const { chats } = await whatsappService.getChatsBySession(false, false, token);
 
 			for (const chat of chats) {
-				socket.join(`${chat.instance}:chat:${chat.id}`);
+				if (!chat.walletId) socket.join(`${chat.instance}:chat:${chat.id}`);
 			}
 		} catch (err) {
 			console.error(err);
@@ -128,7 +146,16 @@ class SocketService {
 					this.joinRoom(session, "admin", socket);
 				}
 
-				socket.on("join-room", (room: SocketClientRoom) => {
+				socket.on("join-room", async (room: SocketClientRoom) => {
+					if (typeof room !== "string") return;
+					if (room.startsWith("chat:")) {
+						if (!/^chat:[1-9]\d*$/.test(room)) return;
+						try {
+							const result = await whatsappService.ax.get<{data: boolean}>(
+								`/api/whatsapp/session/chat-rooms/${room.slice(5)}`, { headers: { Authorization: token } });
+							if (result.data.data !== true) return;
+						} catch { return; }
+					}
 					this.joinRoom(session, room, socket);
 				});
 

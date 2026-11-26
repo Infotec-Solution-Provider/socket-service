@@ -28,7 +28,7 @@ class SocketController {
 				return;
 			}
 
-			socket.emit(event);
+			await socket.emit(event);
 
 			res.status(200).json({
 				message: "Event emitted successfully"

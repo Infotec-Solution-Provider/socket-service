@@ -2,12 +2,17 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
-import type { Server, Socket } from "socket.io";
+import { Server, type Socket } from "socket.io";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { io } from "socket.io-client";
 import { Logger } from "@in.pulse-crm/utils";
 import authService from "./auth.service";
 import internalService from "./internal.service";
 import socketService from "./socket.service";
 import whatsappService from "./whatsapp.service";
+
+import type Event from "../events/event";
 
 class SessionSocket extends EventEmitter {
 	readonly conn = { remoteAddress: "127.0.0.1" };
@@ -78,4 +83,65 @@ test("concurrent sockets load and join wallets with their own authenticated sess
 	]);
 	assert.deepEqual(sockets[0]!.rooms, new Set(["fixture-alpha:user:7", "fixture-alpha:wallet:12"]));
 	assert.deepEqual(sockets[1]!.rooms, new Set(["fixture-beta:user:7", "fixture-beta:wallet:13"]));
+});
+
+test("wallet events follow current personal rooms even without a reconnect", async (t) => {
+	const deliveries: unknown[] = [];
+	const server = Object.assign(new EventEmitter(), {
+		in: () => ({ socketsLeave: () => {} }),
+		to: (rooms: unknown) => ({ emit: (_type: unknown, data: unknown) => deliveries.push({rooms, data}) })
+	});
+	socketService.setServer(server as unknown as Server);
+	let recipients: number[] | null = [2, 3];
+	t.mock.method(whatsappService.ax, "get", async (url: string) => {
+		assert.equal(url, "/api/internal/whatsapp/event-recipients/fixture/chat/15");
+		return { data: { data: recipients } };
+	});
+	const event = { room: "fixture:chat:15", type: "wpp_message", data: { message: "fixture" } } as unknown as Event;
+	for (const ids of [[2, 3], [2, 4], [], null]) {
+		recipients = ids;
+		await socketService.emit(event);
+	}
+	assert.deepEqual(deliveries, [
+		{rooms:["fixture:user:2","fixture:user:3"],data:event.data},
+		{rooms:["fixture:user:2","fixture:user:4"],data:event.data},
+		{rooms:"fixture:chat:15",data:event.data}
+	]);
+	const socket = new SessionSocket("fixture-token");
+	socketService.joinRoom({instance:"fixture",sectorId:7,userId:2,role:"ATIVO",name:"Ana"}, "user:3", socket as unknown as Socket);
+	assert.equal(socket.rooms.size, 0);
+});
+
+test("connected operators gain and lose live messages without logging in again", async (t) => {
+	const http = createServer(), server = new Server(http);
+	const actors = [2, 3, 4];
+	let members = [2, 3];
+	t.mock.method(authService, "fetchSessionData", async (token: string) =>
+		({ instance:"fixture", userId:Number(token), role:"ATIVO", name:"Fixture", sectorId:1 }));
+	t.mock.method(authService, "initOnlineSession", async () => {});
+	t.mock.method(authService, "finishOnlineSession", async () => {});
+	t.mock.method(internalService, "getInternalChatsBySession", async () => ({ chats:[], messages:[] }));
+	t.mock.method(whatsappService, "getChatsBySession", async () => ({ chats:[], messages:[] }));
+	t.mock.method(whatsappService.ax, "get", async (url: string) => ({ data:{data:url.startsWith("/api/internal") ? members : []} }));
+	socketService.setServer(server);
+	http.listen(0, "127.0.0.1");
+	await once(http, "listening");
+	const { port } = http.address() as { port:number };
+	const clients = actors.map(id => io(`http://127.0.0.1:${port}`, {auth:{token:String(id)}, transports:["websocket"], reconnection:false}));
+	try {
+		const seen = clients.map(() => [] as number[]);
+		clients.forEach((client,i) => client.on("wpp_message", data => seen[i]!.push(data.n)));
+		await Promise.all(clients.map(client => new Promise<void>(resolve => client.once("connect", resolve))));
+		for (const [i, next] of [[2, 3], [2, 4], []].entries()) {
+			members = next;
+			await socketService.emit({room:"fixture:chat:15",type:"wpp_message",data:{n:i}} as unknown as Event);
+			const markers = clients.map(client => new Promise<void>(resolve => client.once("round-complete", resolve)));
+			server.emit("round-complete");
+			await Promise.all(markers);
+		}
+		assert.deepEqual(seen, [[0,1],[0],[1]]);
+	} finally {
+		clients.forEach(client => client.disconnect());
+		await server.close();
+	}
 });
