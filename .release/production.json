@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "status": "verified",
+ "service": "socket-service",
+ "components": [
+  {
+   "name": "server",
+   "source": "9177e0969c04444e3ebf5e0228769f55216a2956",
+   "receipt": ".release/server.json",
+   "receiptSha256": "90477a1f29c93e2209eddae59d45db546bf5e9b21afddff4ceb57d8f62ee86ce"
+  }
+ ]
+}

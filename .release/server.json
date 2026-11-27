@@ -1,0 +1,69 @@
+{
+ "component": "server",
+ "source": "9177e0969c04444e3ebf5e0228769f55216a2956",
+ "artifactSha256": "333c6a625cf1bf4b4ec0fff9fc977cce59ad248910768512d6a17260556bd2aa",
+ "digestFormat": "SHA-256 of sorted path + space + LF-normalized JS SHA-256 + newline",
+ "modules": {
+  "controllers/socket.controller.js": "d5d80f87a536728c410eb1a2defb25cce6f63423d2c0410f01adb5b52a5054ca",
+  "events/event.factory.js": "6149bc7ee72fe3ac646faa7d098aeeaebd74af61646247ca32fa8db732af45bf",
+  "events/internal-chat-finished.event.js": "114979cd3b7ebb6f973577938b1dd956811be65bf51e46724df09f367e400dfc",
+  "events/internal-chat-started.event.js": "c3996c883d134b0003aef73425b1a159463ca8a074e6c38409810c5b31f76b30",
+  "events/internal-message-delete.event.js": "1eff11e4d212d2678e3a61de1f740d55afda262910039ce16bfb2e1a3e781a12",
+  "events/internal-message-edit.event.js": "b8ad6386cf11bf7f624a1613eb7c84357cca9d68570dc50f95be033ce69cc76a",
+  "events/internal-message-status.event.js": "56178e26547682417c60f99f8498c7e6058c1b143619d8497e2d2408c9014c33",
+  "events/internal-message.event.js": "976da1fcb17d0f5adb5edf236466ba2d22c92182698ccd8ba0269a756bb6b3fe",
+  "events/report-status.event.js": "104a6c07de9cf63c0d63cd961efd8a1f91056bab2cf63fc21b67d446d56ebb42",
+  "events/telephony-call-received.event.js": "0dbc959e0bbeb03a56c7e13e245d5262489f085da095b092a69845338227774e",
+  "events/wpp-chat-finished.event.js": "71bc9e6f26cbb03d0e067bfa027c111e612c839a3a7c660f08cfb9feb719cfab",
+  "events/wpp-chat-started.event.js": "b68f514f09924f04bb5e72991678eab3deb3f78738a9f325d69595544ee82831",
+  "events/wpp-chat-transfer.event.js": "5dd9e8a94eeefab00e0a898b2de50b80d7e8182b18ef3044cc50f6b180e1de6d",
+  "events/wpp-contact-messages-read.event.js": "7980e0bfdcc6e9e6b9f77b1f9b3e9f061d513873ea53a2a43ca31636e246a7eb",
+  "events/wpp-message-delete.event.js": "7f70d0dd29f33c914b97271e1371f23b22630ccaac57c0a8d28a6dee0517e024",
+  "events/wpp-message-edit.event.js": "8702cac23f6da0b8efb9bd061955125f1df3dac131668cfca267dede98e34524",
+  "events/wpp-message-reaction.event.js": "4f3d003c9dcd791f7dada119a04101af117e720695873a08fd2464a81942b8b6",
+  "events/wpp-message-status.event.js": "9cf51fdfb92c18d655edd02b06bd30668c6aa563b81f5273a83901650b3dc162",
+  "events/wpp-message.event.js": "4e2d809ab628f83578685f9740a8fb582e6f045ffa7b58f0e474e9e9c7df4cc5",
+  "events/wwebjs-auth.event.js": "c0f7a048935576c1f5973640606cb384b8c9fbaccfbfa7e760f4b1f3105774a8",
+  "events/wwebjs-qr.event.js": "50337aafc5ab395829a0b3ce7f944d43358dd0e22a5c848bc22cfbae3f4c4566",
+  "events/wwebjs-session-status.event.js": "a27fb82cb1c0252e660b7427059e29f72e2ba2e64bb1de4c78b2ae926e42c968",
+  "main.js": "d204a02e57090643a830eb8d4d79f05156f5b27c52beccbf2fea167de5d997e4",
+  "register-events.js": "12eb609161d4af8ebba17752dac49e14a6e876458093e87aaeedbddb3eaa604c",
+  "schemas/report-status.schema.js": "0a66505a10e5e41e04597477ec3ad5a8e435c7940cec9e23ab47dfe5464081e4",
+  "schemas/telephony-call-received.schema.js": "16330a75f6855cc6547cb6f1f412b48e674a65530491102eab9096588bf61551",
+  "schemas/wpp-chat-finished.schema.js": "2e6bd399342f76a20eb0572e3bbb2992fe8444aa40e7753bf9e4e4112c2db895",
+  "schemas/wpp-chat-started.schema.js": "634a04cc3cf23bdef2612317ff5da83e5aa4e4abfb35e09b2b06f177eac9c710",
+  "schemas/wpp-chat-transfer.schema.js": "69d8037c1067158416fc47e78462552e25dc2a6a73f4ff21feac80de68ed7da5",
+  "schemas/wwebjs-auth.schema.js": "08c08955eb9ffb88e94285570ebb30f3b38e16d1f9441730340ed8df32dd8949",
+  "schemas/wwebjs-qr.schema.js": "330470c71cf5a88bd0e531c078e375a2e60b7a6fd85351297f6ecc8019664ab7",
+  "services/auth.service.js": "94bfedf9e2d55c0cd17b876d9dfdc11dbcde76d153d0d32d0e53903b6da93659",
+  "services/internal.service.js": "f9b305ca6ace90865de8f951c828d51dba5c708bce0bdd99d97e05745e1f2177",
+  "services/socket.service.js": "06571d93b3f8bec121ca1db101623a8a356a7a6a3aa3e0752f336dbca5c6ee35",
+  "services/whatsapp.service.js": "97b6a00b73dec0ff2843070d93b47b942c78513f9ee90053434872d6f73d8df3"
+ },
+ "installedOnly": [
+  "contracts/event.js",
+  "factory/event.factory.js",
+  "implements/chat-finished.event.js",
+  "implements/message.event.js",
+  "implements/qr.event.js",
+  "implements/report-status.event.js",
+  "schemas/chat-finished.schema.js",
+  "schemas/message.schema.js",
+  "schemas/qr-code.schema.js",
+  "types/socket.types.js"
+ ],
+ "checks": [
+  {
+   "command": "node node_modules/typescript/bin/tsc --pretty false",
+   "passed": true
+  },
+  {
+   "command": "compare served relative JS modules with clean build",
+   "passed": true
+  },
+  {
+   "command": "node .release/socket-smoke.cjs",
+   "passed": true
+  }
+ ]
+}
