@@ -1,10 +1,11 @@
 import Event from "../events/event";
 import { Server, Socket } from "socket.io";
-import authService from "./auth.service";
+import authService, { AccessDenied } from "./auth.service";
 import { Logger, sanitizeErrorMessage } from "@in.pulse-crm/utils";
 import type { DataResponse, SessionData, SocketClientRoom, SocketServerRoom, SocketServerWalletRoom, WppWallet } from "@in.pulse-crm/sdk";
 import whatsappService from "./whatsapp.service";
 import internalService from "./internal.service";
+import { watchSession } from "./session-access";
 
 class SocketService {
 	private server: Server | null = null;
@@ -124,8 +125,14 @@ class SocketService {
 
 			try {
 				const session = await authService.fetchSessionData(token);
-
+				if (socket.disconnected) return;
+				watchSession(socket, session, token);
+				if (socket.disconnected) return;
 				await authService.initOnlineSession(token);
+				if (socket.disconnected) {
+					await authService.finishOnlineSession(token);
+					return;
+				}
 				this.joinAllUserChatRooms(socket, token);
 				this.joinAllUserInternalChatRooms(socket, token);
 				void this.joinAllUserWalletRooms(socket, session, token);
@@ -163,6 +170,8 @@ class SocketService {
 					this.leaveRoom(session, room, socket);
 				});
 			} catch (error) {
+				if (error instanceof AccessDenied)
+					socket.emit("operator-access-changed", { accessExpiresAt: null, expired: error.expired, revoked: !error.expired });
 				Logger.error("(event) {connection}: " + sanitizeErrorMessage(error), error as Error);
 				socket.disconnect();
 			}
